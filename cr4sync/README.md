@@ -20,6 +20,9 @@ Cloudreve v4 迁移插件 —— 将第三方网盘/对象存储数据**单向�
 
 **Server 模式** (`cr4sync serve`): 把迁移能力以 HTTP API 形式暴露给多个 cloudreve 普通用户——Web UI 操作, 鉴权透传 cloudreve (同源用户免登录, 独立部署自带账密/2FA/扫码), 行级隔离, SSE 进度推送。
 
+## 安装
+**请加群 [Cloudreve4_flutter](https://t.me/+5WmnI6TkICgwZTc1) 获取二进制或者deb安装包**
+
 ## 支持的源端 driver
 
 | Driver | 说明 |

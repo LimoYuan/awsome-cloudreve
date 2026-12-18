@@ -1,0 +1,307 @@
+# mts configuration example / mts 配置示例
+#
+# 非敏感选项优先写在本文件或 CLI 参数里；环境变量只是可选覆盖。
+# Precedence: CLI flags > environment variables > this file > built-in defaults.
+# 敏感项仅通过环境变量提供：MTS_MASTER_KEY、MTS_AGENT_KEY / MTS_AGENT_KEYS、
+# MTS_CALLBACK_SECRET / MTS_CALLBACK_SECRET_PREVIOUS。
+# Secrets are environment-only: MTS_MASTER_KEY, MTS_AGENT_KEY / MTS_AGENT_KEYS,
+# MTS_CALLBACK_SECRET / MTS_CALLBACK_SECRET_PREVIOUS.
+# 相对路径按安装根目录解析，而不是当前工作目录。
+# Relative paths resolve from the install root, not the current working directory.
+
+# 部署形态：single = 单机（SQLite 或 PostgreSQL）；cluster = 多 master（仅 PostgreSQL，需要 PostgreSQL）。
+# Deployment shape: "single" for one node (SQLite or PostgreSQL); "cluster" for multiple masters (PostgreSQL only).
+deployment = "single"
+
+[database]
+# 数据库驱动类型："sqlite" 或 "postgres"；用于配置校验和文档说明。
+# Database driver: "sqlite" or "postgres"; used for validation and documentation.
+driver = "sqlite"
+# SQLite 数据库文件路径；driver = "sqlite" 时必填。
+# SQLite database file path; required when driver = "sqlite".
+path = "work/mts.db"
+# PostgreSQL 写入连接串；设置后优先于 path 打开 PostgreSQL（集群/多 master 必填）。
+# PostgreSQL write URL; when set it takes precedence over path and opens PostgreSQL (required for cluster mode).
+# 示例 / Example: url = "postgres://mts:password@127.0.0.1:5432/cr4mts"
+# url = "postgres://mts:password@127.0.0.1:5432/cr4mts"
+# PostgreSQL 只读副本连接串；mode = "split" 时必填。
+# PostgreSQL read-replica URL; required when mode = "split".
+# 示例 / Example: read_url = "postgres://mts:password@replica:5432/cr4mts"
+# read_url = "postgres://mts:password@replica:5432/cr4mts"
+# 读写路由模式："single" 共用一个连接池；"split" 读写分离。
+# Read/write routing mode: "single" shares one pool; "split" uses separate read and write pools.
+mode = "single"
+# 只读副本失败时是否回退到写库；false 时读请求直接失败。
+# Fall back to the write pool when a read replica fails; false fails reads instead.
+read_fallback_to_write = true
+
+[logging]
+# 默认日志级别："error"、"warn"、"info"、"debug" 或 "trace"；--log-level / MTS_LOG_LEVEL 可覆盖。
+# Default log level: "error", "warn", "info", "debug" or "trace"; overridden by --log-level / MTS_LOG_LEVEL.
+level = "info"
+# JSONL 日志目录；master 写入 mts-YYYY-MM-DD.jsonl；agent 未设置 [agent].log_dir 时也用它。
+# JSONL log directory; master writes mts-YYYY-MM-DD.jsonl and agent uses it unless [agent].log_dir is set.
+dir = "logs"
+# 本地日志保留天数；0 表示不自动清理。
+# Days to keep local log files; 0 disables cleanup.
+retention_days = 7
+
+[logging.targets]
+# 按日志 target 覆盖级别（target = "级别"）；--log-target / MTS_LOG_TARGETS 可覆盖/追加。
+# Per-target log level overrides (target = "level"); --log-target / MTS_LOG_TARGETS override/add entries.
+"mts.agent.fetch" = "debug"
+
+[master]
+# HTTP 监听地址；--listen 可覆盖；默认 127.0.0.1:8787。
+# HTTP bind address; overridden by --listen; default 127.0.0.1:8787.
+listen = "0.0.0.0:8787"
+local_admin = false
+# Cloudreve HTTP 基础地址；serve 未传 --base 时必填。
+# Cloudreve HTTP base URL; required for serve unless --base is passed.
+base_url = "http://127.0.0.1:7880"
+# 本 master 对外可访问的基础地址（可选），用于拼接回调工作流触发地址；留空时使用保存工作流请求的 Host。
+# Optional public base URL of this master for callback workflow trigger links; unset uses the Host of the save request.
+# public_url = "http://127.0.0.1:8787"
+# 外部前端构建目录；默认 bin/web；未提供时使用内嵌前端资源。
+# External frontend build directory; default bin/web; embedded assets are the fallback.
+web_dir = "bin/web"
+# 工作目录（下载、转码、预览临时文件）；默认 work；--work 可覆盖。
+# Work directory for downloads, encodes and preview scratch files; default work; overridden by --work.
+work_dir = "work"
+# 是否在 master 进程内启动本地 worker；true 默认 2 个 worker，false 为 0 个；--workers 显式覆盖。
+# Run embedded local workers; true defaults to 2 workers and false to 0; --workers overrides explicitly.
+worker = true
+# 多 master/负载均衡地址列表：远程 agent 故障转移（除非 [agent].master_urls 覆盖），
+# 以及跨节点预览转发时 master 互相转发未持有的会话；可选 MTS_MASTER_URLS 覆盖。
+# Multi-master/LB endpoint list: remote agent failover (unless [agent].master_urls
+# overrides it) and cross-node preview forwarding of sessions owned by a peer;
+# optional MTS_MASTER_URLS override.
+master_urls = []
+# FFmpeg 可执行文件路径（内嵌 worker、素材探测、合成预览共用；ffprobe 需在同一目录）。
+# FFmpeg executable used by embedded workers, probing and previews (ffprobe must sit next to it).
+# 优先级 / Precedence: --ffmpeg > MTS_FFMPEG_PATH > [master].ffmpeg > runtime/ffmpeg/bin > PATH
+# 示例 / Example: ffmpeg = "/opt/cloudreve-plugins/cr4mts/runtime/ffmpeg/bin/ffmpeg"
+# ffmpeg = "/opt/cloudreve-plugins/cr4mts/runtime/ffmpeg/bin/ffmpeg"
+# master 与内嵌 worker 注册的节点 ID；默认 <hostname>-master。
+# Node id registered by the master and its embedded workers; default <hostname>-master.
+# 优先级 / Precedence: --node-id > MTS_NODE_ID > [master].node_id
+# 示例 / Example: node_id = "master-1"
+# node_id = "master-1"
+# 本地文件选择器允许访问的根目录；单机本地管理员模式下未设置时默认用户主目录。
+# Root exposed by the local file picker; defaults to the user's home in single-user admin mode when unset.
+# 优先级 / Precedence: --fs-root > MTS_FS_ROOT > [master].fs_root > home (local-admin only)
+# 示例 / Example: fs_root = "/srv/media"
+# fs_root = "/srv/media"
+# 覆盖单机本地管理员模式；single 默认 true，cluster 默认 false。
+# Override single-node local-admin mode; defaults to true for single and false for cluster.
+# 优先级 / Precedence: --local-admin > MTS_LOCAL_ADMIN > [master].local_admin > deployment default
+# 示例 / Example: local_admin = false
+# local_admin = false
+# 合成预览分片渲染并发槽位数，范围 1–64；播放器按需请求分片，未请求的不渲染。
+# Composition preview segment render slots, 1–64; segments render on demand when the player requests them.
+# 优先级 / Precedence: --preview-concurrency > MTS_PREVIEW_CONCURRENCY > [master].preview_concurrency
+preview_concurrency = 2
+# master 同时存活的最大预览会话数，范围 1–512；达到上限时创建会话返回 429 + Retry-After。
+# Maximum live preview sessions on this master, 1–512; creating beyond it returns 429 with Retry-After.
+# 优先级 / Precedence: --preview-max-sessions > [master].preview_max_sessions
+preview_max_sessions = 64
+# 单个租户同时存活的最大预览会话数，范围 1–preview_max_sessions。
+# Maximum live preview sessions per tenant, 1–preview_max_sessions.
+# 优先级 / Precedence: --preview-max-sessions-per-tenant > [master].preview_max_sessions_per_tenant
+preview_max_sessions_per_tenant = 4
+# 全局允许排队的预览分片任务上限，范围 1–512；超限返回 429 + Retry-After。
+# Maximum queued preview segment jobs globally, 1–512; over limit returns 429 with Retry-After.
+# 优先级 / Precedence: --preview-max-queued-jobs > [master].preview_max_queued_jobs
+preview_max_queued_jobs = 32
+# 单个租户允许排队的预览分片任务上限，范围 1–preview_max_queued_jobs。
+# Maximum queued preview segment jobs per tenant, 1–preview_max_queued_jobs.
+# 优先级 / Precedence: --preview-max-queued-jobs-per-tenant > [master].preview_max_queued_jobs_per_tenant
+preview_max_queued_jobs_per_tenant = 8
+# 预览会话空闲过期秒数，范围 30–86400；状态查询、播放列表和分片请求会刷新活跃时间。
+# Idle seconds before a preview session expires, 30–86400; status, playlist and segment requests refresh activity.
+# 优先级 / Precedence: --preview-session-ttl-secs > [master].preview_session_ttl_secs
+preview_session_ttl_secs = 900
+# 内容寻址分片缓存保留秒数，范围 30–604800；过期分片由周期清理删除。
+# Seconds a content-addressed segment cache file is kept, 30–604800; expired files are swept periodically.
+# 优先级 / Precedence: --preview-segment-ttl-secs > [master].preview_segment_ttl_secs
+preview_segment_ttl_secs = 3600
+# 预览分片缓存磁盘上限（MiB），范围 16–1048576；超限时优先删除最久未访问的分片。
+# Disk cap for the preview segment cache in MiB, 16–1048576; least-recently-used segments are removed first.
+# 优先级 / Precedence: --preview-cache-limit-mb > [master].preview_cache_limit_mb
+preview_cache_limit_mb = 1024
+# 回调工作流触发秘钥的有效期（秒），范围 30–2592000；待触发回调项与秘钥同有效期。
+# Callback workflow trigger token and pending-item validity in seconds, 30–2592000.
+# 优先级 / Precedence: --workflow-callback-ttl-secs > [master].workflow_callback_ttl_secs
+workflow_callback_ttl_secs = 86400
+# 多 master 预览粘性路由实例 ID；写入 X-MTS-Master-Instance 和 mts_preview_affinity cookie。
+# Master instance id for sticky preview routing; sent as X-MTS-Master-Instance and in the mts_preview_affinity cookie.
+# 每台 master 应固定配置，重启后旧 cookie 仍有效；未设置时进程启动随机生成。
+# Set a fixed value per master so cookies survive restarts; generated randomly per process when unset.
+# 优先级 / Precedence: --instance-id > MTS_MASTER_INSTANCE_ID > [master].instance_id
+# 示例 / Example: instance_id = "master-1"
+# instance_id = "master-1"
+# Cloudreve /user/me 结果缓存秒数；0 表示不缓存；默认 60。
+# Seconds a Cloudreve /user/me lookup is cached; 0 disables the cache; default 60.
+auth_cache_secs = 60
+# 会话 Cookie 是否带 Secure 属性；HTTPS 部署建议设为 true；MTS_COOKIE_SECURE 可覆盖。
+# Add the Secure attribute to session cookies; enable for HTTPS; overridden by MTS_COOKIE_SECURE.
+cookie_secure = false
+# 会话 Cookie 的 SameSite 值："Lax"、"Strict" 或 "None"；MTS_COOKIE_SAMESITE 可覆盖。
+# SameSite value for session cookies: "Lax", "Strict" or "None"; overridden by MTS_COOKIE_SAMESITE.
+cookie_samesite = "Lax"
+# 允许携带凭据跨域访问的 Origin 列表；空数组关闭 CORS；MTS_CORS_ORIGIN 可覆盖。
+# Origins allowed for credentialed CORS requests; [] disables CORS; overridden by MTS_CORS_ORIGIN.
+# 示例 / Example: cors_origins = ["https://console.example.com"]
+cors_origins = []
+# 输出占位标记活跃秒数，最小 31；MTS_OUTPUT_MARKER_GRACE_SECONDS 可覆盖。
+# Seconds an output marker stays active, at least 31; overridden by MTS_OUTPUT_MARKER_GRACE_SECONDS.
+output_marker_grace_seconds = 300
+
+[agent]
+# master API 基础地址（单端点）；未设置时回退 [master].master_urls；--master 优先。
+# Master API base URL (single endpoint); falls back to [master].master_urls;
+# --master overrides it.
+# 示例 / Example: master = "https://cloudreve.example.com"
+# master = "https://cloudreve.example.com"
+# agent 专用多端点故障转移列表；优先于 [agent].master 和 [master].master_urls；
+# --master-urls 可覆盖。逗号分隔字符串也可。
+# Agent-specific failover endpoint list; takes precedence over [agent].master
+# and [master].master_urls; --master-urls overrides it. Comma-separated entries
+# are also accepted.
+# 示例 / Example: master_urls = ["https://m1.example.com", "https://m2.example.com"]
+# master_urls = []
+# 内联 agent 共享密钥（明文存储在 mts.toml，不安全，仅兼容保留；推荐 key_env 或 MTS_AGENT_KEY）。
+# Inline agent shared secret stored in plaintext in mts.toml (not secure; kept for compatibility; prefer key_env or MTS_AGENT_KEY).
+# 示例 / Example: key = "replace-me"
+# key = "replace-me"
+# 保存 agent 密钥的环境变量名；MTS_AGENT_KEY 优先于它。
+# Environment variable name containing the agent secret; MTS_AGENT_KEY takes precedence over it.
+# 示例 / Example: key_env = "MTS_AGENT_KEY"
+# key_env = "MTS_AGENT_KEY"
+# agent 节点 ID；默认 <hostname>-agent；--id / MTS_NODE_ID 优先。
+# Agent node id; default <hostname>-agent; --id / MTS_NODE_ID take precedence.
+# 示例 / Example: id = "server18-agent-1"
+# id = "server18-agent-1"
+# 展示用主机名；默认取系统主机名；--hostname 可覆盖。
+# Display hostname; defaults to the OS hostname; overridden by --hostname.
+# 示例 / Example: hostname = "server18"
+# hostname = "server18"
+# agent 本地工作目录；默认 work；--work 可覆盖。
+# Agent local work directory; default work; overridden by --work.
+# 示例 / Example: work_dir = "work"
+# work_dir = "work"
+# agent 日志目录；默认 [logging].dir，否则 logs；--log-dir 可覆盖。
+# Agent log directory; defaults to [logging].dir, then logs; overridden by --log-dir.
+# 示例 / Example: log_dir = "logs"
+# log_dir = "logs"
+# agent 向调度器声明的最大输出高度；默认 2160；远程 agent 不领取更高的任务。
+# Maximum output height advertised to the scheduler; default 2160; agents do not claim taller tasks.
+# 示例 / Example: max_height = 2160
+# max_height = 2160
+# agent 使用的 FFmpeg 可执行文件或目录；ffprobe 必须相邻。
+# FFmpeg executable or directory for this agent; ffprobe must sit next to it.
+# 优先级 / Precedence: --ffmpeg > MTS_FFMPEG_PATH > [agent].ffmpeg > runtime/ffmpeg/bin > PATH
+# 示例 / Example: ffmpeg = "/opt/mts/ffmpeg/current/bin/ffmpeg"
+# ffmpeg = "/opt/mts/ffmpeg/current/bin/ffmpeg"
+# agent 本地素材根目录；未设置时禁用本地素材；--fs-root / MTS_FS_ROOT 优先。
+# Root allowed for local source paths on this agent; unset disables local sources; --fs-root / MTS_FS_ROOT take precedence.
+# 示例 / Example: fs_root = "/srv/media"
+# fs_root = "/srv/media"
+
+[engine]
+# FFmpeg 编码器选择："auto" 自动探测，或 "nvenc"、"qsv"、"amf"、"vaapi"、"cpu"。
+# FFmpeg encoder mode: "auto" probes hardware, or "nvenc", "qsv", "amf", "vaapi", "cpu".
+# 优先级 / Precedence: --hw-encoder > MTS_HW_ENCODER > [engine].hw_encoder
+hw_encoder = "auto"
+# 节点向调度器声明的 GPU 硬件编码会话上限，最小 1；默认 1。只限制实际走硬件编码的任务，
+# 与 max_tasks 同时生效；节点页分别显示任务并发和 GPU 会话的 active / max。
+# GPU hardware-encode session cap advertised to the scheduler, at least 1; default 1.
+# It applies only to hardware-encoded tasks and works together with max_tasks; the node page shows both active/max values.
+# 优先级 / Precedence: --gpu-sessions > MTS_GPU_SESSIONS > [engine].gpu_sessions
+gpu_sessions = 1
+# 单节点同时执行的编码任务上限（CPU/进程槽位），至少 1；默认 2，与内嵌默认 2 个 worker 对齐。
+# Maximum concurrent encoding tasks (CPU/process slots) on one node, at least 1; default 2, matching the embedded default 2 workers.
+# 硬件编码节点还受 gpu_sessions 限制，实际有效并发 = min(max_tasks, gpu_sessions)；纯 CPU 节点有效并发 = max_tasks。
+# Hardware-encoder nodes are also bounded by gpu_sessions: effective capacity = min(max_tasks, gpu_sessions); CPU nodes use max_tasks.
+# 优先级 / Precedence: --max-tasks > MTS_MAX_TASKS > [engine].max_tasks
+max_tasks = 2
+# NVENC 编码时在模板 CRF 上叠加的 CQ 偏移，范围 0–51；默认 8。
+# CQ offset added to template CRF for NVENC encodes, 0–51; default 8.
+# 优先级 / Precedence: --nvenc-cq-offset > MTS_NVENC_CQ_OFFSET > [engine].nvenc_cq_offset
+nvenc_cq_offset = 8
+# 媒体探测超时秒数，最小 5；超时会杀掉挂住的 ffprobe。
+# Media probe timeout in seconds, at least 5; a hung ffprobe is killed.
+# 优先级 / Precedence: --probe-timeout-seconds > MTS_PROBE_TIMEOUT_SECONDS > [engine].probe_timeout_seconds
+probe_timeout_seconds = 30
+# 任务和模板都未指定 required_encoder 时强制使用的编码器；留空/不设表示不强制。
+# Required encoder applied when neither the task nor template specifies one; unset means no requirement.
+# 环境变量覆盖 / Environment override: MTS_DEFAULT_REQUIRED_ENCODER
+# 示例 / Example: default_required_encoder = "h264_nvenc"
+# default_required_encoder = "h264_nvenc"
+
+[engine.template_encoders]
+# 按模板 ID 指定必须匹配的编码器（template id = "encoder"）；覆盖默认要求。
+# Per-template required encoder mapping (template id = "encoder"); overrides the default requirement.
+# 环境变量覆盖 / Environment override: MTS_TEMPLATE_ENCODERS="builtin.mp4.h264.1080:h264_nvenc,..."
+# 示例 / Example: "builtin.mp4.h264.1080" = "h264_nvenc"
+# "builtin.mp4.h264.1080" = "h264_nvenc"
+
+[retention]
+# 未使用工作目录保留小时数；0 关闭清理；覆盖 MTS_WORK_RETENTION_HOURS / --work-retention-hours。
+# Hours before unused work directories are removed; 0 disables cleanup; overridden by MTS_WORK_RETENTION_HOURS / --work-retention-hours.
+work_hours = 24
+# 离线节点保留天数；0 关闭清理；覆盖 MTS_NODE_RETENTION_DAYS / --node-retention-days。
+# Days to keep offline nodes; 0 disables cleanup; overridden by MTS_NODE_RETENTION_DAYS / --node-retention-days.
+node_days = 7
+# 回调投递记录保留天数；0 关闭清理；覆盖 MTS_CALLBACK_RETENTION_DAYS / --callback-retention-days。
+# Days to keep callback deliveries; 0 disables cleanup; overridden by MTS_CALLBACK_RETENTION_DAYS / --callback-retention-days.
+callback_days = 30
+# 任务事件记录保留天数；0 关闭清理；覆盖 MTS_EVENT_RETENTION_DAYS / --event-retention-days。
+# Days to keep task events; 0 disables cleanup; overridden by MTS_EVENT_RETENTION_DAYS / --event-retention-days.
+event_days = 30
+# 管理操作审计记录保留天数；0 关闭清理；覆盖 MTS_AUDIT_RETENTION_DAYS / --audit-retention-days。
+# Days to keep audit rows; 0 disables cleanup; overridden by MTS_AUDIT_RETENTION_DAYS / --audit-retention-days.
+audit_days = 180
+
+[callbacks]
+# 回调请求携带的密钥标识（X-MTS-Key-Id）；MTS_CALLBACK_KEY_ID 可覆盖。
+# Key id sent as X-MTS-Key-Id on callback deliveries; overridden by MTS_CALLBACK_KEY_ID.
+# 示例 / Example: key_id = "key-2026"
+# key_id = "key-2026"
+# 回调目标主机白名单不在这里配置：它按租户保存在数据库，由管理员在控制台「租户」页维护
+# （GET/PUT /api/v4/cr4mts/tenants/{id}/callback-hosts）。默认拒绝空白名单；投递前解析 DNS
+# 并阻止 loopback/私网/link-local/云元数据等地址，除非管理员为该租户显式开启 allow_private。
+# Callback host allowlists are not configured here: they are stored per tenant in the database
+# and managed by administrators in the console Tenants page or
+# GET/PUT /api/v4/cr4mts/tenants/{id}/callback-hosts. An empty allowlist denies callbacks; the
+# delivery path resolves DNS and blocks loopback/private/link-local/metadata addresses unless
+# the administrator explicitly enables allow_private for that tenant.
+
+# 管理员判定 / Administrator determination
+# 与 Cloudreve 服务端保持一致：看 Cloudreve 返回的 user.group.permission 权限位。
+# Cloudreve 用 pkg/boolset.BooleanSet 表示用户组权限，permission 是 base64 编码的位集合，
+# 其中 bit 0 是 GroupPermissionIsAdmin（inventory/types.GroupPermissionIsAdmin = 0）。
+# 例如默认管理员组的 "vQI=" 解码为 [0xbd, 0x02]，bit 0 为 1，即管理员。
+# 组名（"Admin" 或本地化后的 "管理员"）、组 ID 和用户 ID 都不参与管理员判断；
+# MTS 不提供额外的管理员用户/用户组白名单或 bootstrap 配置，管理员组请在 Cloudreve 里调整权限位。
+# Matches Cloudreve: a user is an administrator only when bit 0 of the base64-decoded
+# user.group.permission bitset (pkg/boolset.BooleanSet) is set; that flag is
+# GroupPermissionIsAdmin = 0 in inventory/types. The default admin group "vQI="
+# decodes to [0xbd, 0x02] and has bit 0 set. Group names ("Admin" or localized
+# "管理员"), group ids and user ids are not used; MTS has no extra admin allowlist
+# or bootstrap setting. Manage the admin group in Cloudreve instead.
+# 单机本地模式可用 [master].local_admin / --local-admin 让已登录用户临时具有插件侧
+# 管理员权限（仅本机单用户安装的快捷方式，不代表 Cloudreve 管理员定义；真正管理员始终以
+# Cloudreve group.permission 权限位为准）。多租户/RBAC 场景请设为 false。
+# Single-node local mode can set [master].local_admin / --local-admin as a plugin-side
+# shortcut for single-user local installations; it does not redefine Cloudreve admin.
+# The true admin authority is always the Cloudreve group.permission bit; set it false for RBAC.
+
+# 安全警告：mts.toml 是普通明文文件，任何能读取它的人（或备份/日志采集）都能看到其中的
+# 内联密钥；请把 MTS_MASTER_KEY、MTS_AGENT_KEY/MTS_AGENT_KEYS、回调密钥和 MTS_CONFIG
+# 放在仅服务用户可读的环境文件中，不要写进本文件。
+# 再次提醒：敏感项只放在环境变量（或仅服务用户可读的环境文件），不要写进本文件。
+# Reminder: keep secrets in environment variables or a service-user-only environment file, never in this file.
+#   MTS_MASTER_KEY                 master token encryption key (32-byte base64, required by serve)
+#   MTS_AGENT_KEY / MTS_AGENT_KEYS agent shared/per-node registration secrets
+#   MTS_CALLBACK_SECRET / MTS_CALLBACK_SECRET_PREVIOUS callback HMAC secrets

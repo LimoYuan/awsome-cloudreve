@@ -38,9 +38,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
+          API="https://api.github.com/repos/${{ github.repository }}/releases/tags/$TAG"
           for attempt in $(seq 1 120); do
-            if gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name' | grep -q 'linux-x86_64.tar.gz$'; then
-              exit 0
+            if curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API" -o release.json; then
+              if python3 -c 'import json,sys; d=json.load(open("release.json")); sys.exit(0 if any(a["name"].endswith("linux-x86_64.tar.gz") for a in d.get("assets",[])) else 1)'; then
+                exit 0
+              fi
             fi
             sleep 5
           done
@@ -52,9 +55,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
+          API="https://api.github.com/repos/${{ github.repository }}/releases/tags/$TAG"
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API" -o release.json
+          URL="$(python3 -c 'import json; d=json.load(open("release.json")); print(next(a["browser_download_url"] for a in d["assets"] if a["name"].endswith("linux-x86_64.tar.gz")))')"
           mkdir -p dist context
-          gh release download "$TAG" --repo "${{ github.repository }}" --pattern 'cloudreve-mts-*-linux-x86_64.tar.gz' --dir dist --clobber
-          tar -xzf dist/cloudreve-mts-*-linux-x86_64.tar.gz -C context
+          curl -fsSL "$URL" -o dist/linux.tar.gz
+          tar -xzf dist/linux.tar.gz -C context
           test -x context/opt/cloudreve-plugins/cr4mts/bin/mts
           test -f context/opt/cloudreve-plugins/cr4mts/conf/mts.toml.example
           test -f context/opt/cloudreve-plugins/cr4mts/conf/cli_help.txt

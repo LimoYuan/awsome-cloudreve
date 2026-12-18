@@ -1,0 +1,57 @@
+Cloudreve4 RSD — Third-Party Notices
+=====================================
+
+This application includes or uses the following third-party components.
+The notices below are provided for attribution and license compliance.
+
+libmpv / mpv (optional, not distributed)
+----------------------------------------
+This installer does not bundle libmpv-2.dll. Users who need audio/video
+preview may obtain an mpv/libmpv build separately (https://mpv.io/).
+mpv is licensed under the GNU General Public License, version 2 or later
+(GPL-2.0-or-later), with some components under compatible licenses. Its
+FFmpeg dependencies are covered by the corresponding FFmpeg licenses.
+See https://github.com/mpv-player/mpv/blob/master/Copyright for details.
+The full GPL-2.0 text is distributed as GPL-2.0.txt next to this notice.
+The application only downloads libmpv after the user has read and accepted
+that license in the in-app setup window.
+
+PDFium
+------
+pdfium.dll is Google's PDFium library.
+PDFium is licensed under the BSD 3-Clause License.
+See https://pdfium.googlesource.com/pdfium/+/refs/heads/main/LICENSE
+
+Noto Sans SC and Source Code Pro
+--------------------------------
+The application embeds Noto Sans SC (Medium, Bold) and Source Code Pro
+(Regular) for its user interface and code display. Both font families are
+licensed under the SIL Open Font License, Version 1.1. The full license text
+is distributed as OFL.txt next to this notice.
+
+Microsoft Edge WebView2 Runtime
+-------------------------------
+The WebView2 Runtime is installed separately as a Microsoft system component.
+Use of the WebView2 Runtime is subject to Microsoft's terms.
+See https://developer.microsoft.com/microsoft-edge/webview2/
+
+Microsoft Visual C++ Runtime
+----------------------------
+The Microsoft Visual C++ 2015-2022 Redistributable is installed separately
+as a Microsoft system component and is subject to Microsoft's terms.
+See https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
+
+Inno Setup — Chinese Simplified Setup translation
+-------------------------------------------------
+languages\ChineseSimplified.isl is the Chinese Simplified Setup message
+translation from the Inno Setup source tree, maintained by Zhenghan Yang
+(Kira). It is used at build time to give the installer a Chinese UI and is
+redistributed unmodified under the Inno Setup license; the file retains its
+original header. Inno Setup is Copyright (C) 1997-2026 Jordan Russell and
+Portions Copyright (C) 2000-2026 Martijn Laan.
+See https://jrsoftware.org/ and https://github.com/jrsoftware/issrc
+
+Cloudreve4 RSD
+--------------
+Cloudreve4 RSD is licensed under the PolyForm Noncommercial License 1.0.0.
+See LICENSE.txt for the full terms. Commercial use requires a separate license.

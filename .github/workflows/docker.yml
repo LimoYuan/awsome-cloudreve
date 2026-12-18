@@ -85,15 +85,3 @@ jobs:
             ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
             ${{ steps.meta.outputs.image }}:latest
 
-      - name: Ensure container package is public
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          PKG="$(printf '%s' '${{ github.repository }}' | cut -d/ -f2 | tr '[:upper:]' '[:lower:]')"
-          OWNER="$(printf '%s' '${{ github.repository }}' | cut -d/ -f1)"
-          curl -sS -X PATCH \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/users/$OWNER/packages/container/$PKG" \
-            -d '{"visibility":"public"}' | tee package-visibility.json
-          grep -q '"visibility":"public"' package-visibility.json
